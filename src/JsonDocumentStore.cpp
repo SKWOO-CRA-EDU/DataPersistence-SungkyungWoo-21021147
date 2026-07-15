@@ -228,3 +228,57 @@ WriteOutcome JsonDocumentStore::DeleteSample(const std::string& sampleId) {
     }
     return WriteOutcome::Ok;
 }
+
+std::optional<OrderRecord> JsonDocumentStore::FindOrderById(int64_t orderId) const {
+    for (const auto& o : orders_) {
+        if (o.orderId == orderId) return o;
+    }
+    return std::nullopt;
+}
+
+std::vector<OrderRecord> JsonDocumentStore::FindAllOrders() const { return orders_; }
+
+std::vector<OrderRecord> JsonDocumentStore::FindOrdersByStatus(OrderStatus status) const {
+    std::vector<OrderRecord> result;
+    for (const auto& o : orders_) {
+        if (o.status == status) result.push_back(o);
+    }
+    return result;
+}
+
+std::vector<OrderRecord> JsonDocumentStore::FindOrdersBySampleId(const std::string& sampleId) const {
+    std::vector<OrderRecord> result;
+    for (const auto& o : orders_) {
+        if (o.sampleId == sampleId) result.push_back(o);
+    }
+    return result;
+}
+
+WriteOutcome JsonDocumentStore::AddOrder(const OrderRecord& order) {
+    for (const auto& o : orders_) {
+        if (o.orderId == order.orderId) return WriteOutcome::DuplicateKey;
+    }
+    orders_.push_back(order);
+    try {
+        SaveToDisk();
+    } catch (...) {
+        orders_.pop_back();
+        throw;
+    }
+    return WriteOutcome::Ok;
+}
+
+WriteOutcome JsonDocumentStore::UpdateOrder(const OrderRecord& order) {
+    auto it = std::find_if(orders_.begin(), orders_.end(),
+                            [&](const OrderRecord& o) { return o.orderId == order.orderId; });
+    if (it == orders_.end()) return WriteOutcome::NotFound;
+    OrderRecord previous = *it;
+    *it = order;
+    try {
+        SaveToDisk();
+    } catch (...) {
+        *it = previous;
+        throw;
+    }
+    return WriteOutcome::Ok;
+}
