@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <sstream>
 
 #include "MiniJson.h"
@@ -10,6 +11,13 @@
 namespace {
 
 constexpr int kSupportedSchemaVersion = 1;
+
+std::string FormatDouble(double value) {
+    // setprecision(17)은 double 왕복(round-trip)을 보장하는 최소 유효자릿수다.
+    std::ostringstream ss;
+    ss << std::setprecision(17) << value;
+    return ss.str();
+}
 
 }  // namespace
 
@@ -114,4 +122,54 @@ void JsonDocumentStore::LoadFromDisk() {
     schemaVersion_ = version;
     samples_ = std::move(loadedSamples);
     orders_ = std::move(loadedOrders);
+}
+
+void JsonDocumentStore::SaveToDisk() const {
+    namespace fs = std::filesystem;
+
+    std::ostringstream out;
+    out << "{\"schemaVersion\":" << schemaVersion_ << ",\"samples\":[";
+    for (size_t i = 0; i < samples_.size(); ++i) {
+        if (i > 0) out << ",";
+        const SampleRecord& s = samples_[i];
+        out << "{\"sampleId\":" << minijson::EscapeString(s.sampleId)
+            << ",\"name\":" << minijson::EscapeString(s.name)
+            << ",\"avgProductionTime\":" << FormatDouble(s.avgProductionTime)
+            << ",\"yieldNumerator\":" << s.yieldNumerator
+            << ",\"stockQuantity\":" << s.stockQuantity
+            << "}";
+    }
+    out << "],\"orders\":[";
+    for (size_t i = 0; i < orders_.size(); ++i) {
+        if (i > 0) out << ",";
+        const OrderRecord& o = orders_[i];
+        out << "{\"orderId\":" << o.orderId
+            << ",\"sampleId\":" << minijson::EscapeString(o.sampleId)
+            << ",\"customerName\":" << minijson::EscapeString(o.customerName)
+            << ",\"orderQuantity\":" << o.orderQuantity
+            << ",\"status\":" << minijson::EscapeString(ToWireString(o.status))
+            << ",\"createdAt\":" << minijson::EscapeString(o.createdAt)
+            << "}";
+    }
+    out << "]}";
+    const std::string content = out.str();
+
+    const std::string tempPath = filePath_ + ".tmp";
+    try {
+        {
+            std::ofstream file(tempPath, std::ios::binary | std::ios::trunc);
+            if (!file) throw StorageUnavailable("cannot open temp file for write: " + tempPath);
+            file << content;
+            file.flush();
+            if (!file) throw StorageUnavailable("failed writing temp file: " + tempPath);
+        }
+        // 원자적 교체: 임시 파일 작성이 끝난 뒤에만 실제 파일명을 교체한다(DESIGN.md SS4).
+        std::error_code ec;
+        fs::rename(tempPath, filePath_, ec);
+        if (ec) throw StorageUnavailable("atomic replace failed: " + ec.message());
+    } catch (const StorageUnavailable&) {
+        throw;
+    } catch (const std::exception& e) {
+        throw StorageUnavailable(std::string("failed to save data file: ") + e.what());
+    }
 }
