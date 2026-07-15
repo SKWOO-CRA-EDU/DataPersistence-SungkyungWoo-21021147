@@ -64,4 +64,11 @@ private:
     std::vector<std::pair<std::string, Value>> object_; // Object (삽입 순서 보존)
 };
 
+// 전체 텍스트가 정확히 하나의 JSON 값이어야 한다(트레일링 문자 허용 안 함). 실패 시 ParseError.
+Value Parse(const std::string& text);
+
+// 문자열 이스케이프(따옴표/역슬래시/제어문자)만 처리한다 — 우리가 쓴 것만 우리가 읽으므로
+// 그 외 문자는 원본 UTF-8 바이트 그대로 쓴다(JSON 표준상 허용됨).
+std::string EscapeString(const std::string& s);
+
 }  // namespace minijson
