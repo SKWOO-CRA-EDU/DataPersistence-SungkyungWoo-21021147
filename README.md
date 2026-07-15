@@ -11,7 +11,25 @@
 - **다루는 것**: Sample/Order 레코드의 저장·조회·수정·삭제, 파일 영속화(스키마 버전 포함), 재시작 간 데이터 동일성, 실패를 계약이 정한 어휘(`WriteOutcome`, `StorageUnavailable`/`StorageCorrupted`/`SchemaVersionMismatch`)로 표현하는 것.
 - **다루지 않는 것**: UI, 주문 상태 전이·재고 계산 등 도메인 규칙, 참조무결성 검증 — 이런 것은 `ConsoleMVC`(Model/Controller)의 책임이며, 이 저장소는 요청받은 대로 데이터를 저장/조회하는 것 이상을 하지 않는다.
 
-설계 근거와 결정 과정은 `docs/DESIGN.md`, 기능 요구사항은 `docs/PRD.md`, 계약 원문은 `docs/CONTRACT.md`를 참조.
+설계 근거와 결정 과정은 `docs/DESIGN.md`, 기능 요구사항은 `docs/PRD.md`, 계약 원문은 `docs/CONTRACT.md`를 참조. 커밋/작업 규칙(계약 읽기 전용, Conventional Commits, FR-ID 참조, 비범위 구현 금지)은 `CLAUDE.md`에 있다.
+
+## 구조
+
+```
+main.cpp                       스모크 테스트 진입점(전용 테스트 프레임워크 대신 빌드 산출물이 검증을 겸함)
+src/
+  Contracts.h                  CONTRACT.md v3 SS2/SS5/SS7의 사본 — 구조체/enum/예외/인터페이스 선언
+  OrderStatusCodec.*            OrderStatus enum <-> 영속 문자열("RESERVED" 등) 매핑
+  MiniJson.*                    RootDocument 전용 최소 JSON 파서/직렬화기(범용 라이브러리 미사용, 비범위 참조)
+  JsonDocumentStore.*            RootDocument 전체의 load/save를 소유하는 내부 컴포넌트 — 원자적 교체,
+                                 schemaVersion 검증, WriteOutcome 기반 CRUD
+  FileRepositories.*             ISampleRepository/IOrderRepository의 File 구현체(JsonDocumentStore 위 어댑터)
+  InMemoryRepositories.*          같은 인터페이스의 두 번째(인메모리) 구현체 — 테스트/구현 교체 증명용
+docs/
+  CONTRACT.md                   저장소 계약 원문(읽기 전용 사본, 수정 금지)
+  PRD.md                        기능 요구사항(FR-01~FR-09, Given/When/Then)
+  DESIGN.md                     설계 결정, BLOCKED 이력, 자기 감사 기록
+```
 
 ## 빌드
 
