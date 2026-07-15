@@ -5,10 +5,52 @@
       <UniqueIdentifier>{4FC737F1-C7A5-4376-A066-2A32D752A2FF}</UniqueIdentifier>
       <Extensions>cpp;c;cc;cxx</Extensions>
     </Filter>
+    <Filter Include="Header Files">
+      <UniqueIdentifier>{93995380-89BD-4b04-88EB-625FBE52EBFB}</UniqueIdentifier>
+      <Extensions>h;hh;hpp;hxx</Extensions>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{9F0EC490-1B0D-4A5A-9C1A-6B6F6E4C0B01}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\MiniJson.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\OrderStatusCodec.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\JsonDocumentStore.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\FileRepositories.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\InMemoryRepositories.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Contracts.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\MiniJson.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\OrderStatusCodec.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\JsonDocumentStore.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\FileRepositories.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\InMemoryRepositories.h">
+      <Filter>src</Filter>
+    </ClInclude>
   </ItemGroup>
 </Project>
