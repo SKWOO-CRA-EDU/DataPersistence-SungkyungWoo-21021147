@@ -1,5 +1,6 @@
 #include "JsonDocumentStore.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
@@ -172,4 +173,58 @@ void JsonDocumentStore::SaveToDisk() const {
     } catch (const std::exception& e) {
         throw StorageUnavailable(std::string("failed to save data file: ") + e.what());
     }
+}
+
+std::optional<SampleRecord> JsonDocumentStore::FindSampleById(const std::string& sampleId) const {
+    for (const auto& s : samples_) {
+        if (s.sampleId == sampleId) return s;
+    }
+    return std::nullopt;
+}
+
+std::vector<SampleRecord> JsonDocumentStore::FindAllSamples() const { return samples_; }
+
+WriteOutcome JsonDocumentStore::AddSample(const SampleRecord& sample) {
+    for (const auto& s : samples_) {
+        if (s.sampleId == sample.sampleId) return WriteOutcome::DuplicateKey;
+    }
+    samples_.push_back(sample);
+    try {
+        SaveToDisk();
+    } catch (...) {
+        samples_.pop_back();  // 쓰기 실패 시 인메모리 상태를 디스크와 일치시켜 롤백한다.
+        throw;
+    }
+    return WriteOutcome::Ok;
+}
+
+WriteOutcome JsonDocumentStore::UpdateSample(const SampleRecord& sample) {
+    auto it = std::find_if(samples_.begin(), samples_.end(),
+                            [&](const SampleRecord& s) { return s.sampleId == sample.sampleId; });
+    if (it == samples_.end()) return WriteOutcome::NotFound;
+    SampleRecord previous = *it;
+    *it = sample;
+    try {
+        SaveToDisk();
+    } catch (...) {
+        *it = previous;
+        throw;
+    }
+    return WriteOutcome::Ok;
+}
+
+WriteOutcome JsonDocumentStore::DeleteSample(const std::string& sampleId) {
+    auto it = std::find_if(samples_.begin(), samples_.end(),
+                            [&](const SampleRecord& s) { return s.sampleId == sampleId; });
+    if (it == samples_.end()) return WriteOutcome::NotFound;  // 파일 쓰기 없이 즉시 반환(DESIGN.md 자기감사 #9).
+    size_t index = static_cast<size_t>(it - samples_.begin());
+    SampleRecord removed = *it;
+    samples_.erase(it);
+    try {
+        SaveToDisk();
+    } catch (...) {
+        samples_.insert(samples_.begin() + static_cast<std::ptrdiff_t>(index), removed);
+        throw;
+    }
+    return WriteOutcome::Ok;
 }
